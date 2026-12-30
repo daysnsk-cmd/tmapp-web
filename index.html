@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v19</title>
+<title>Tmapp v17</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -211,6 +211,10 @@ function playTrack(t){
     S.loading=false;updatePlayerUI();
     audio.src=t.streamUrl;audio.play();return;
   }
+  if(t.previewUrl){
+    S.loading=false;updatePlayerUI();
+    audio.src=t.previewUrl;audio.play();return;
+  }
   S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
   if(!t.fileId){toast('У трека нет аудиофайла');return;}
   var url=URLS[t.fileId];
@@ -314,7 +318,6 @@ function rowHTML(t,i,plId){
     '<div class="art"'+(t.coverUrl?' style="background-image:url('+esc(t.coverUrl)+');background-size:cover"':' style="background:'+art(i)+'"')+'></div>'+
     '<div class="meta"><div class="t1">'+esc(t.t||t.title)+'</div><div class="t2">'+esc(t.a||t.artist)+'</div></div>'+
     '<span class="time">'+esc(dur?fmt(dur):'')+'</span>'+
-    '<span class="src" style="font-size:10px;color:#7fd;opacity:.8">'+esc(t.source||'')+'</span>'+
     '<span class="like'+on+'" data-like="'+i+'">&#9829;</span>';
   if(plId) h+='<span class="like" data-del="'+i+'">&#10005;</span>';
   return h+'</div>';
@@ -329,9 +332,8 @@ function curList(){
 function resHTML(){
   var h='';
   if(S.loading) h+='<div class="empty load"><span class="spin"></span><span>Ищу музыку...</span></div>';
-  else if(S.err) h+='<div class="empty">'+esc(S.err)+'</div>';
   else if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
-  else h+='<div class="empty">Ничего не найдено</div>';
+  else h+='<div class="empty">Nothing found</div>';
   if(S.err&&!S.tracks.length) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
   if(S.dbg) h+='<div class="empty" style="color:#8aa;word-break:break-all">'+esc(S.dbg)+'</div>';
   return h;
@@ -427,18 +429,17 @@ function doSearch(q){
     if(!res||!res.ok){
       SEARCH_TRIES++;
       if(SEARCH_TRIES<3){
-        setTimeout(function(){doSearch(q);},1200);
+        setTimeout(function(){doSearch(q);},900);
         return;
       }
       S.loading=false;
-      S.err='Поиск не удался. Попробуй другой запрос.';
-      S.dbg='err: '+((res&&res.error)||'no response')+' | tries: '+SEARCH_TRIES;
-      S.tracks=[];updateRes();return;
+      S.err=(res&&res.error)?('Поиск не удался: '+res.error):'Нет ответа от сервера';
+      S.dbg='';updateRes();return;
     }
     SEARCH_TRIES=0;
     S.loading=false;
     S.tracks=res.tracks||[];
-    S.dbg='полных треков: '+S.tracks.length+(res.artistHint?(' | исполнитель: '+res.artistHint):'');
+    S.dbg='найдено: '+S.tracks.length+(res.fullAudio?(' | полных: '+res.fullAudio):'');
     updateRes();
   });
 }
