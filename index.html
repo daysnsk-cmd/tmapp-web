@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v12</title>
+<title>Tmapp v13</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -195,6 +195,11 @@ function ops(list,cb){
   });
 }
 var audio=document.getElementById('audio');
+function b64ToBytes(b64){
+  var bin=atob(b64);var buf=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+  return buf;
+}
 function playTrack(t){
   if(!t){toast('Нет файла');return;}
   S.cur=t;S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
@@ -202,15 +207,30 @@ function playTrack(t){
   var url=URLS[t.fileId];
   if(url){audio.src=url;audio.play();return;}
   toast('Загружаю аудио...');
-  apiCall('getAudio',{fileId:t.fileId},function(res){
-    S.loading=false;
-    if(!res||!res.ok||!res.base64){updatePlayerUI();toast('Аудио недоступно');return;}
+  apiCall('getAudioChunk',{fileId:t.fileId,offset:0,length:262144},function(res){
+    if(!res||!res.ok||!res.base64){S.loading=false;updatePlayerUI();toast('Аудио недоступно');return;}
     try{
-      var bin=atob(res.base64);var buf=new Uint8Array(bin.length);
-      for(var i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-      var u=URL.createObjectURL(new Blob([buf],{type:res.mime||'audio/mpeg'}));
-      URLS[t.fileId]=u;audio.src=u;audio.play();
-    }catch(e){updatePlayerUI();toast('Аудио недоступно');}
+      var parts=[];
+      var off=0,total=res.total||0;
+      function push(res2){
+        if(!res2||!res2.ok||!res2.base64){S.loading=false;updatePlayerUI();toast('Аудио недоступно');return;}
+        parts.push(new Uint8Array(b64ToBytes(res2.base64)));
+        if(res2.done){finish();return;}
+        off=res2.nextOffset||off;
+        apiCall('getAudioChunk',{fileId:t.fileId,offset:off,length:262144},push);
+      }
+      function finish(){
+        var len=0;for(var i=0;i<parts.length;i++)len+=parts[i].length;
+        var buf=new Uint8Array(len),p=0;
+        for(var j=0;j<parts.length;j++){buf.set(parts[j],p);p+=parts[j].length;}
+        var u=URL.createObjectURL(new Blob([buf],{type:res.mime||'audio/mpeg'}));
+        URLS[t.fileId]=u;S.loading=false;audio.src=u;audio.play();updatePlayerUI();
+      }
+      parts.push(new Uint8Array(b64ToBytes(res.base64)));
+      if(res.done){finish();return;}
+      off=res.nextOffset||0;
+      apiCall('getAudioChunk',{fileId:t.fileId,offset:off,length:262144},push);
+    }catch(e){S.loading=false;updatePlayerUI();toast('Аудио недоступно');}
   });
 }
 function queueIdx(){
