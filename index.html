@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v25</title>
+<title>Tmapp v26</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -246,14 +246,14 @@ function compressImage(file,cb){
     fr.onload=function(){
       var img=new Image();
       img.onload=function(){
-        var max=256;
+        var max=192;
         var w=img.width,ht=img.height;
         if(w>max||ht>max){var k=max/Math.max(w,ht);w=Math.round(w*k);ht=Math.round(ht*k);}
         var cv=document.createElement('canvas');cv.width=w;cv.height=ht;
         var ctx=cv.getContext('2d');
         ctx.drawImage(img,0,0,w,ht);
         var data='';
-        try{data=cv.toDataURL('image/jpeg',0.72);}catch(e){}
+        try{data=cv.toDataURL('image/jpeg',0.62);}catch(e){}
         cb(data);
       };
       img.onerror=function(){cb('');};
@@ -269,13 +269,14 @@ function uploadAvatar(file){
   toast('Загружаю аватар...');
   compressImage(file,function(data){
     if(!data){toast('Не удалось прочитать файл');return;}
+    if(data.length>120000){toast('Файл слишком большой');return;}
     apiCall('mutateProfile',{avatarData:data},function(res){
       if(res&&res.ok&&res.profile){
         S.profile=res.profile;S.avatarData=res.profile.avatarData||data;
         renderAvatar();renderProfileAvatar();toast('Аватар обновлён');
       }else{
         S.err=(res&&res.error)||'Не удалось сохранить';
-        toast('Ошибка: '+String(S.err).slice(0,120));
+        toast('Не удалось сохранить аватар');
       }
     });
   });
