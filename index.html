@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp</title>
+<title>Tmapp v7</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -102,7 +102,7 @@ body{
 </head>
 <body>
 <div class="app">
-<div id="ver" style="position:fixed;left:2px;bottom:2px;z-index:99;font-size:11px;color:#8a8;pointer-events:none">v6</div>
+<div id="ver" style="position:fixed;left:2px;bottom:2px;z-index:99;font-size:11px;color:#8a8;pointer-events:none">v7</div>
   <aside class="side">
     <div class="logo">T</div>
     <div class="icons">
@@ -249,6 +249,8 @@ function curList(){
 function render(){
   var s=S.screen,h='';
   if(s==='home'){
+    h+='<div class="empty" style="color:#8aa;word-break:break-all;font-size:11px">host: '+esc(String(location.host))+' | v7</div>';
+    if(S.err) h+='<div class="empty" style="color:#e56;font-size:12px">ERR: '+esc(S.err)+'</div>';
     h+='<div class="feat"><div class="tag">Featured playlist</div><h2>Late Night Vibes</h2>'+
       '<p>deep sounds for colder nights. Chill, focus, repeat.</p><div class="peaks">'+
       '<i style="height:100%"></i><i style="height:72%"></i><i style="height:88%"></i><i style="height:54%"></i>'+
