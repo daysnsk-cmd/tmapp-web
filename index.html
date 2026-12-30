@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v20</title>
+<title>Tmapp v21</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -419,25 +419,38 @@ function nav(n){
 }
 var SEEK=null;
 var SEARCH_TRIES=0;
+function tkey(t){return (String(t.artist||'')+'|'+String(t.title||'')).toLowerCase().replace(/[^a-z0-9\u0400-\u04ff ]+/g,' ').replace(/\s+/g,' ').trim();}
 function doSearch(q){
   S.loading=true;S.err='';updateRes();
-  apiCall('searchMusic',{q:q,limit:200},function(res){
-    if(!res||!res.ok){
-      SEARCH_TRIES++;
-      if(SEARCH_TRIES<3){
-        setTimeout(function(){doSearch(q);},900);
-        return;
-      }
-      S.loading=false;
-      S.err=(res&&res.error)?('Поиск не удался: '+res.error):'Нет ответа от сервера';
-      S.dbg='';updateRes();return;
-    }
+  var got=0,merged=[],seen={},srcs=[];
+  function finish(){
+    got++;
+    if(got<2) return;
     SEARCH_TRIES=0;
     S.loading=false;
-    S.tracks=res.tracks||[];
-    S.dbg='полных треков: '+S.tracks.length+' | '+(res.source||'');
+    S.tracks=merged;
+    S.dbg='треков: '+merged.length+' | '+srcs.join(' + ');
+    if(!merged.length&&!S.err) S.err='Ничего не найдено';
     updateRes();
-  });
+  }
+  function add(res,label){
+    if(res&&res.ok&&res.tracks&&res.tracks.length){
+      srcs.push(label+':'+res.tracks.length);
+      for(var i=0;i<res.tracks.length;i++){
+        var t=res.tracks[i];
+        if(!t||!t.streamUrl&&!t.fileId) continue;
+        var k=tkey(t);
+        if(seen[k]) continue;
+        seen[k]=1;
+        merged.push(t);
+      }
+    }else{
+      srcs.push(label+':0');
+    }
+    finish();
+  }
+  apiCall('searchMusic',{q:q,limit:200},function(res){add(res,'audius');});
+  apiCall('searchOpenverse',{q:q,limit:50},function(res){add(res,'openverse');});
 }
 function searchTracks(q){
   S.q=q;S.err='';
