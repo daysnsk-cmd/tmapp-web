@@ -410,7 +410,7 @@ function nav(n){
 }
 var SEEK=null;
 function doSearch(q){
-  apiCall('searchMusic',{q:q,limit:100},function(res){
+  apiCall('searchMusic',{q:q,limit:200},function(res){
     if(!res||!res.ok){S.tracks=[];S.err=(res&&res.error)?('searchMusic: '+res.error):'searchMusic: нет ответа';S.dbg='';render();return;}
     S.tracks=res.tracks||[];
     S.dbg='найдено: '+S.tracks.length;
