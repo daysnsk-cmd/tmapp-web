@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v15</title>
+<title>Tmapp v16</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -105,6 +105,10 @@ body{
 .empty{color:var(--grey2);font-size:13px;padding:26px;text-align:center;border:1px dashed rgba(255,255,255,.09);border-radius:14px}
 .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:90px;background:rgba(20,26,40,.96);border:1px solid rgba(245,197,66,.4);color:var(--yellow);padding:9px 16px;border-radius:10px;font-size:12px;z-index:80;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
+
+.spin{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.empty.load{display:flex;align-items:center;gap:2px;color:#8aa;}
 </style>
 </head>
 <body>
@@ -329,6 +333,7 @@ function render(){
   var af=document.activeElement;
   var keepFocus=(af&&af.id==='q');
   var caret=keepFocus?af.selectionStart:0;
+  var prevQ=document.getElementById('q');
   var s=S.screen,h='';
   if(s==='home'){
     h+='<div class="feat"><div class="tag">Featured playlist</div><h2>Late Night Vibes</h2>'+
@@ -356,7 +361,8 @@ function render(){
   if(s==='tgmusic'){
     h+=head('Telegram Music','sections');
     h+='<div class="search"><span>&#128269;</span><input id="q" placeholder="Search Telegram library" value="'+esc(S.q)+'"></div>';
-    if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
+    if(S.loading) h+='<div class="empty load"><span class="spin"></span><span>Ищу музыку...</span></div>';
+    else if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
     else h+='<div class="empty">Nothing found</div>';
     if(S.err) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
     if(S.dbg) h+='<div class="empty" style="color:#8aa;word-break:break-all">'+esc(S.dbg)+'</div>';
@@ -396,10 +402,16 @@ function render(){
   }
   if(s==='stub') h+=head('Soon','home')+'<div class="empty">Section in development</div>';
   if(s==='help') h+=head('Help','home')+'<div class="empty">Section in development</div>';
-  scr.innerHTML=h;bind();
-  if(keepFocus){
-    var ni=document.getElementById('q');
-    if(ni){ni.focus();try{ni.setSelectionRange(caret,caret);}catch(e){}}
+  scr.innerHTML=h;
+  var newQ=document.getElementById('q');
+  if(prevQ&&newQ&&prevQ!==newQ){
+    newQ.replaceWith(prevQ);
+    newQ=prevQ;
+    newQ.value=S.q;
+  }
+  bind();
+  if(keepFocus&&newQ){
+    try{newQ.focus();newQ.setSelectionRange(caret,caret);}catch(e){}
   }
 }
 function setScreen(n){S.screen=n;render();scr.scrollTop=0;}
@@ -410,10 +422,16 @@ function nav(n){
 }
 var SEEK=null;
 function doSearch(q){
+  S.loading=true;S.err='';render();
   apiCall('searchMusic',{q:q,limit:200},function(res){
-    if(!res||!res.ok){S.tracks=[];S.err=(res&&res.error)?('searchMusic: '+res.error):'searchMusic: нет ответа';S.dbg='';render();return;}
+    if(!res||!res.ok){
+      S.loading=false;S.tracks=[];
+      S.err=(res&&res.error)?('Поиск не удался: '+res.error):'Нет ответа от сервера';
+      S.dbg='';render();return;
+    }
+    S.loading=false;
     S.tracks=res.tracks||[];
-    S.dbg='найдено: '+S.tracks.length;
+    S.dbg='найдено: '+S.tracks.length+(res.fullAudio?(' | полных: '+res.fullAudio):'');
     render();
   });
 }
