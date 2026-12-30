@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v18</title>
+<title>Tmapp v19</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -329,8 +329,9 @@ function curList(){
 function resHTML(){
   var h='';
   if(S.loading) h+='<div class="empty load"><span class="spin"></span><span>Ищу музыку...</span></div>';
+  else if(S.err) h+='<div class="empty">'+esc(S.err)+'</div>';
   else if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
-  else h+='<div class="empty">Nothing found</div>';
+  else h+='<div class="empty">Ничего не найдено</div>';
   if(S.err&&!S.tracks.length) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
   if(S.dbg) h+='<div class="empty" style="color:#8aa;word-break:break-all">'+esc(S.dbg)+'</div>';
   return h;
@@ -426,12 +427,13 @@ function doSearch(q){
     if(!res||!res.ok){
       SEARCH_TRIES++;
       if(SEARCH_TRIES<3){
-        setTimeout(function(){doSearch(q);},900);
+        setTimeout(function(){doSearch(q);},1200);
         return;
       }
       S.loading=false;
-      S.err=(res&&res.error)?('Поиск не удался: '+res.error):'Нет ответа от сервера';
-      S.dbg='';updateRes();return;
+      S.err='Поиск не удался. Попробуй другой запрос.';
+      S.dbg='err: '+((res&&res.error)||'no response')+' | tries: '+SEARCH_TRIES;
+      S.tracks=[];updateRes();return;
     }
     SEARCH_TRIES=0;
     S.loading=false;
