@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v22</title>
+<title>Tmapp v23</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -45,6 +45,18 @@ body{
 .peaks{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:14px}
 .peaks i{flex:1;background:linear-gradient(180deg,var(--grey),#2b323f);border-radius:3px 3px 0 0;display:block}
 .rows{display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;align-items:center;gap:10px;background:rgba(18,24,38,.72);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.prow .plab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey2);margin-bottom:4px}
+.pval{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pval.muted{color:var(--grey2);font-weight:500}
+.pedit{margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  background:rgba(245,197,66,.12);color:var(--yellow);font-size:15px;cursor:pointer}
+.pinput{flex:1;min-width:0;background:rgba(0,0,0,.35);border:1px solid rgba(245,197,66,.45);border-radius:10px;
+  padding:8px 10px;color:var(--white);font-size:16px;font-family:inherit}
+.pok{flex:none;margin-left:8px;background:var(--yellow);color:#111;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#2b3a67,#101a33);color:var(--white);font-weight:700;font-size:28px;border:2px solid rgba(255,255,255,.12)}
+.pav img{width:100%;height:100%;object-fit:cover}
 .row{display:flex;align-items:center;gap:12px;background:rgba(18,24,38,.72);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;cursor:pointer}
 .row:active{border-color:rgba(245,197,66,.5)}
 .art{width:46px;height:46px;border-radius:10px;flex:none}
@@ -158,7 +170,7 @@ body{
 <script>
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
-var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null};
+var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null,editing:null};
 var URLS={};
 function apiCall(name,payload,cb){
   try{
@@ -195,6 +207,20 @@ function loadProfile(){
   apiCall('getProfile',{},function(res){
     if(res&&res.ok&&res.profile){S.profile=res.profile;renderAvatar();if(S.screen==='profile')render();}
   });
+}
+function dispName(){
+  var p=S.profile||{};
+  var nick=String(p.nick||'').trim();
+  if(nick) return nick;
+  var full=[String(p.name||'').trim(),String(p.lastName||'').trim()].filter(Boolean).join(' ');
+  return full||'Пользователь';
+}
+function renderProfileAvatar(){
+  var box=document.getElementById('pavBox');if(!box)return;
+  var p=S.profile||{};
+  var url=tgPhoto();
+  if(url) box.innerHTML='<img src="'+esc(url)+'" alt="">';
+  else box.innerHTML=esc(dispName().charAt(0).toUpperCase());
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function art(i){return ART[i%ART.length];}
@@ -373,13 +399,24 @@ function render(){
   if(s==='profile'){
     var p=S.profile||{};
     h+=head('Профиль','home');
-    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">'+
-      esc(p.nick||p.name||'Пользователь')+'</div><div class="ra">'+esc(p.name||'')+'</div></div></div></div>';
-    h+='<div class="empty">'+esc(p.bio||'')+'</div>';
-    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">Тема</div><div class="ra">'+
-      esc(p.theme||'dark')+'</div></div></div></div>';
-    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">Telegram ID</div><div class="ra">'+
-      esc(String(p.tgId||''))+'</div></div></div></div>';
+    h+='<div class="pav" id="pavBox"></div>';
+    h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">Ник</div>'+
+      (S.editing==='nick'
+        ? '<input class="pinput" id="nickIn" maxlength="40" value="'+esc(p.nick||dispName())+'">'
+        : '<div class="pval">'+esc(dispName())+'</div>')+
+      '</div>'+
+      (S.editing==='nick'
+        ? '<div class="pok" id="nickOk">OK</div>'
+        : '<div class="pedit" id="nickPen">&#9998;</div>')+
+      '</div>';
+    h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">Telegram</div>'+
+      '<div class="pval muted">'+esc([p.name||'',p.lastName||''].filter(Boolean).join(' ')||'—')+'</div></div></div>';
+    h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">О себе</div>'+
+      '<div class="pval muted">'+esc(p.bio||'—')+'</div></div></div>';
+    h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">Тема</div>'+
+      '<div class="pval muted">'+esc(p.theme||'dark')+'</div></div></div>';
+    h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">Telegram ID</div>'+
+      '<div class="pval muted">'+esc(String(p.tgId||''))+'</div></div></div>';
     if(!p.id) h+='<div class="empty">Профиль загружается…</div>';
   }
   if(s==='home'){
@@ -446,6 +483,7 @@ function render(){
   if(s==='stub') h+=head('Soon','home')+'<div class="empty">Section in development</div>';
   if(s==='help') h+=head('Help','home')+'<div class="empty">Section in development</div>';
   scr.innerHTML=h;
+  if(s==='profile') renderProfileAvatar();
   bind();
 }
 function setScreen(n){S.screen=n;render();scr.scrollTop=0;}
@@ -507,6 +545,19 @@ function searchTracks(q){
   });
 }
 function bind(){
+  var pen=document.getElementById('nickPen');
+  if(pen) pen.onclick=function(){S.editing='nick';render();var i=document.getElementById('nickIn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}};
+  var ok=document.getElementById('nickOk');
+  if(ok) ok.onclick=function(){
+    var i=document.getElementById('nickIn');
+    var v=i?String(i.value||'').trim().slice(0,40):'';
+    S.editing=null;
+    apiCall('mutateProfile',{nick:v},function(res){
+      if(res&&res.ok&&res.profile){S.profile=res.profile;renderAvatar();renderProfileAvatar();}
+      else if(res&&res.error) S.err=res.error;
+      render();
+    });
+  };
   scr.querySelectorAll('[data-nav]').forEach(function(el){el.onclick=function(){nav(el.getAttribute('data-nav'));};});
   scr.querySelectorAll('[data-back]').forEach(function(el){el.onclick=function(){setScreen(el.getAttribute('data-back'));};});
   scr.querySelectorAll('[data-pl]').forEach(function(el){el.onclick=function(){S.sel=+el.getAttribute('data-pl');setScreen('playlist');};});
