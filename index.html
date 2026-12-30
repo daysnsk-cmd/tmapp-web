@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v14</title>
+<title>Tmapp v15</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -203,6 +203,10 @@ function b64ToBytes(b64){
 function playTrack(t){
   if(!t){toast('Нет файла');return;}
   S.cur=t;
+  if(t.streamUrl){
+    S.loading=false;updatePlayerUI();
+    audio.src=t.streamUrl;audio.play();return;
+  }
   if(t.previewUrl){
     S.loading=false;updatePlayerUI();
     audio.src=t.previewUrl;audio.play();return;
@@ -322,6 +326,9 @@ function curList(){
   return [];
 }
 function render(){
+  var af=document.activeElement;
+  var keepFocus=(af&&af.id==='q');
+  var caret=keepFocus?af.selectionStart:0;
   var s=S.screen,h='';
   if(s==='home'){
     h+='<div class="feat"><div class="tag">Featured playlist</div><h2>Late Night Vibes</h2>'+
@@ -390,6 +397,10 @@ function render(){
   if(s==='stub') h+=head('Soon','home')+'<div class="empty">Section in development</div>';
   if(s==='help') h+=head('Help','home')+'<div class="empty">Section in development</div>';
   scr.innerHTML=h;bind();
+  if(keepFocus){
+    var ni=document.getElementById('q');
+    if(ni){ni.focus();try{ni.setSelectionRange(caret,caret);}catch(e){}}
+  }
 }
 function setScreen(n){S.screen=n;render();scr.scrollTop=0;}
 function nav(n){
@@ -398,24 +409,20 @@ function nav(n){
   setScreen(n);
 }
 var SEEK=null;
+function doSearch(q){
+  apiCall('searchMusic',{q:q,limit:100},function(res){
+    if(!res||!res.ok){S.tracks=[];S.err=(res&&res.error)?('searchMusic: '+res.error):'searchMusic: нет ответа';S.dbg='';render();return;}
+    S.tracks=res.tracks||[];
+    S.dbg='найдено: '+S.tracks.length;
+    render();
+  });
+}
 function searchTracks(q){
   S.q=q;S.err='';
-  var src=(S.screen==='tgmusic')?'searchMusic':'searchTracks';
   if(S.screen==='tgmusic'){
     if(!q){S.tracks=[];S.dbg='';render();return;}
     if(SEEK)clearTimeout(SEEK);
-    S.dbg='ищу: '+q+'...';
-    render();
-    SEEK=setTimeout(function(){
-      apiCall('searchMusic',{q:q,limit:30},function(res){
-        if(!res||!res.ok){S.tracks=[];S.err=(res&&res.error)?('searchMusic: '+res.error):'searchMusic: нет ответа';S.dbg='';render();return;}
-        S.tracks=res.tracks||[];
-        S.dbg='найдено: '+S.tracks.length+(res.total?' (всего '+res.total+')':'');
-        render();
-        var inp=document.getElementById('q');
-        if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
-      });
-    },350);
+    SEEK=setTimeout(function(){doSearch(q);},600);
     return;
   }
   apiCall('searchTracks',{q:q},function(res){
@@ -436,7 +443,17 @@ function bind(){
   scr.querySelectorAll('[data-del]').forEach(function(el){el.onclick=function(e){e.stopPropagation();var p=S.playlists[S.sel];if(p)removeFromPlaylist(p.id,p.tracks[+el.getAttribute('data-del')]);};});
   scr.querySelectorAll('[data-play]').forEach(function(el){el.onclick=function(){var t=curList()[+el.getAttribute('data-play')];if(!t)return;S.cur=t;playTrack(t);};});
   var q=document.getElementById('q');
-  if(q){q.oninput=function(){searchTracks(q.value);};}
+  if(q){
+    q.oninput=function(){
+      S.q=q.value;
+      if(S.screen==='tgmusic'){
+        if(SEEK)clearTimeout(SEEK);
+        SEEK=setTimeout(function(){doSearch(q.value);},600);
+      }else{searchTracks(q.value);}
+    };
+    q.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();if(SEEK)clearTimeout(SEEK);doSearch(q.value);}};
+    q.onblur=function(){if(S.screen==='tgmusic'&&S.q){if(SEEK)clearTimeout(SEEK);doSearch(q.value);}};
+  }
   var np=document.getElementById('newpl');
   if(np)np.onclick=function(){openCreate();};
 }
