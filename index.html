@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v23</title>
+<title>Tmapp v24</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -57,6 +57,11 @@ body{
 .pav{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;overflow:hidden;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(135deg,#2b3a67,#101a33);color:var(--white);font-weight:700;font-size:28px;border:2px solid rgba(255,255,255,.12)}
 .pav img{width:100%;height:100%;object-fit:cover}
+.pavbtn{margin:0 auto 14px;display:block;text-align:center}
+.pavbtn .plab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey2);margin-bottom:6px}
+.pbtn{display:inline-block;background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.4);color:var(--yellow);
+  border-radius:12px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.pfile{display:none}
 .row{display:flex;align-items:center;gap:12px;background:rgba(18,24,38,.72);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:10px 12px;cursor:pointer}
 .row:active{border-color:rgba(245,197,66,.5)}
 .row.cur{border-color:rgba(245,197,66,.85);box-shadow:0 0 0 1px rgba(245,197,66,.18) inset}
@@ -177,7 +182,7 @@ body{
 <script>
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
-var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null,editing:null,page:1};
+var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null,editing:null,page:1,avatarData:''};
 var URLS={};
 function apiCall(name,payload,cb){
   try{
@@ -201,10 +206,16 @@ function tgPhoto(){
   }catch(e){}
   return '';
 }
+function avatarUrl(){
+  var p=S.profile||{};
+  var d=(p.avatarData||S.avatarData||'').trim();
+  if(d&&d.indexOf('data:image/')===0)return d;
+  return tgPhoto();
+}
 function renderAvatar(){
   var box=document.getElementById('avBox');if(!box)return;
   var p=S.profile||{};
-  var url=tgPhoto();
+  var url=avatarUrl();
   var init=String(p.nick||p.name||'T').trim().charAt(0).toUpperCase()||'T';
   var initEl=document.getElementById('avInit');
   if(url){box.innerHTML='<img src="'+esc(url)+'" alt="">';}
@@ -225,9 +236,49 @@ function dispName(){
 function renderProfileAvatar(){
   var box=document.getElementById('pavBox');if(!box)return;
   var p=S.profile||{};
-  var url=tgPhoto();
+  var url=avatarUrl();
   if(url) box.innerHTML='<img src="'+esc(url)+'" alt="">';
   else box.innerHTML=esc(dispName().charAt(0).toUpperCase());
+}
+function compressImage(file,cb){
+  try{
+    var fr=new FileReader();
+    fr.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var max=256;
+        var w=img.width,ht=img.height;
+        if(w>max||ht>max){var k=max/Math.max(w,ht);w=Math.round(w*k);ht=Math.round(ht*k);}
+        var cv=document.createElement('canvas');cv.width=w;cv.height=ht;
+        var ctx=cv.getContext('2d');
+        ctx.drawImage(img,0,0,w,ht);
+        var data='';
+        try{data=cv.toDataURL('image/jpeg',0.72);}catch(e){}
+        cb(data);
+      };
+      img.onerror=function(){cb('');};
+      img.src=fr.result;
+    };
+    fr.onerror=function(){cb('');};
+    fr.readAsDataURL(file);
+  }catch(e){cb('');}
+}
+function uploadAvatar(file){
+  if(!file)return;
+  if(file.size>8*1024*1024){toast('Файл больше 8 МБ');return;}
+  toast('Загружаю аватар...');
+  compressImage(file,function(data){
+    if(!data){toast('Не удалось прочитать файл');return;}
+    apiCall('mutateProfile',{avatarData:data},function(res){
+      if(res&&res.ok&&res.profile){
+        S.profile=res.profile;S.avatarData=res.profile.avatarData||data;
+        renderAvatar();renderProfileAvatar();toast('Аватар обновлён');
+      }else{
+        S.err=(res&&res.error)||'Не удалось сохранить';
+        toast('Не удалось сохранить аватар');
+      }
+    });
+  });
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function art(i){return ART[i%ART.length];}
@@ -449,6 +500,10 @@ function render(){
     var p=S.profile||{};
     h+=head('Профиль','home');
     h+='<div class="pav" id="pavBox"></div>';
+    h+='<div class="pavbtn"><div class="plab">Аватар</div>'+
+      '<label class="pbtn" for="avFile">Загрузка аватары</label>'+
+      '<input class="pfile" id="avFile" type="file" accept="image/*">'+
+      '</div>';
     h+='<div class="prow"><div style="min-width:0;flex:1"><div class="plab">Ник</div>'+
       (S.editing==='nick'
         ? '<input class="pinput" id="nickIn" maxlength="40" value="'+esc(p.nick||dispName())+'">'
@@ -596,6 +651,8 @@ function searchTracks(q){
   });
 }
 function bind(){
+  var af=document.getElementById('avFile');
+  if(af) af.onchange=function(){uploadAvatar(af.files&&af.files[0]);};
   var pen=document.getElementById('nickPen');
   if(pen) pen.onclick=function(){S.editing='nick';render();var i=document.getElementById('nickIn');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}};
   var ok=document.getElementById('nickOk');
