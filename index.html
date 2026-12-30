@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v10</title>
+<title>Tmapp v11</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -258,6 +258,7 @@ function render(){
       '<i style="height:16%"></i><i style="height:8%"></i><i style="height:12%"></i><i style="height:6%"></i></div></div>';
     var homeSrc=S.tracks.length?S.tracks:((S.playlists[0]&&S.playlists[0].tracks)||[]);
     h+='<div class="tag" style="margin-bottom:10px">Tracks</div>';
+    if(S.err) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
     if(!homeSrc.length) h+='<div class="empty">No tracks yet</div>';
     else h+='<div class="rows">'+homeSrc.slice(0,2).map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
   }
