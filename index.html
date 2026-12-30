@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v17</title>
+<title>Tmapp v20</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -210,10 +210,6 @@ function playTrack(t){
   if(t.streamUrl){
     S.loading=false;updatePlayerUI();
     audio.src=t.streamUrl;audio.play();return;
-  }
-  if(t.previewUrl){
-    S.loading=false;updatePlayerUI();
-    audio.src=t.previewUrl;audio.play();return;
   }
   S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
   if(!t.fileId){toast('У трека нет аудиофайла');return;}
@@ -439,7 +435,7 @@ function doSearch(q){
     SEARCH_TRIES=0;
     S.loading=false;
     S.tracks=res.tracks||[];
-    S.dbg='найдено: '+S.tracks.length+(res.fullAudio?(' | полных: '+res.fullAudio):'');
+    S.dbg='полных треков: '+S.tracks.length+' | '+(res.source||'');
     updateRes();
   });
 }
