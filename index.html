@@ -226,7 +226,7 @@ function toggleLike(t){
 function addToPlaylist(plId,t){ops([{type:'addTrack',playlistId:plId,track:{t:t.t||t.title,a:t.a||t.artist,d:t.d||t.duration,fileId:t.fileId||''}}]);}
 function removeFromPlaylist(plId,t){ops([{type:'removeTrack',playlistId:plId,track:{t:t.t||t.title,a:t.a||t.artist,d:t.d||t.duration,fileId:t.fileId||''}}]);}
 var scr=document.getElementById('screen');
-function head(t,b){return '<div class="hd"><div class="back" data-back="'+b+'">&#8592;</div><h3>'+esc(t)+'</h3></div>';}
+function head(t,b){return '<div class="hd"><h3>'+esc(t)+'</h3></div>';}
 function tile(tt,ts,ti,nav){return '<div class="tile" data-nav="'+nav+'"><div class="ti">'+ti+'</div><div><div class="tt">'+esc(tt)+'</div><div class="ts">'+esc(ts)+'</div></div></div>';}
 function rowHTML(t,i,plId){
   var on=likedIdx(t)>=0?' on':'';
