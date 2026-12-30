@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v13</title>
+<title>Tmapp v14</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -202,7 +202,12 @@ function b64ToBytes(b64){
 }
 function playTrack(t){
   if(!t){toast('Нет файла');return;}
-  S.cur=t;S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
+  S.cur=t;
+  if(t.previewUrl){
+    S.loading=false;updatePlayerUI();
+    audio.src=t.previewUrl;audio.play();return;
+  }
+  S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
   if(!t.fileId){toast('У трека нет аудиофайла');return;}
   var url=URLS[t.fileId];
   if(url){audio.src=url;audio.play();return;}
@@ -302,7 +307,7 @@ function rowHTML(t,i,plId){
   var on=likedIdx(t)>=0?' on':'';
   var dur=t.d||t.duration||0;
   var h='<div class="row" data-play="'+i+'">'+
-    '<div class="art" style="background:'+art(i)+'"></div>'+
+    '<div class="art"'+(t.coverUrl?' style="background-image:url('+esc(t.coverUrl)+');background-size:cover"':' style="background:'+art(i)+'"')+'></div>'+
     '<div class="meta"><div class="t1">'+esc(t.t||t.title)+'</div><div class="t2">'+esc(t.a||t.artist)+'</div></div>'+
     '<span class="time">'+esc(dur?fmt(dur):'')+'</span>'+
     '<span class="like'+on+'" data-like="'+i+'">&#9829;</span>';
@@ -392,8 +397,27 @@ function nav(n){
   if(n==='tgmusic'){setScreen('tgmusic');searchTracks('');return;}
   setScreen(n);
 }
+var SEEK=null;
 function searchTracks(q){
-  S.q=q;S.err='';S.dbg='';
+  S.q=q;S.err='';
+  var src=(S.screen==='tgmusic')?'searchMusic':'searchTracks';
+  if(S.screen==='tgmusic'){
+    if(!q){S.tracks=[];S.dbg='';render();return;}
+    if(SEEK)clearTimeout(SEEK);
+    S.dbg='ищу: '+q+'...';
+    render();
+    SEEK=setTimeout(function(){
+      apiCall('searchMusic',{q:q,limit:30},function(res){
+        if(!res||!res.ok){S.tracks=[];S.err=(res&&res.error)?('searchMusic: '+res.error):'searchMusic: нет ответа';S.dbg='';render();return;}
+        S.tracks=res.tracks||[];
+        S.dbg='найдено: '+S.tracks.length+(res.total?' (всего '+res.total+')':'');
+        render();
+        var inp=document.getElementById('q');
+        if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+      });
+    },350);
+    return;
+  }
   apiCall('searchTracks',{q:q},function(res){
     S.tracks=(res&&res.ok&&res.tracks)?res.tracks:[];
     if(res&&res.counts){S.dbg='db: '+JSON.stringify(res.counts)+' | withFileId: '+(res.withFileId||0)+((res.errors&&res.errors.length)?' | '+res.errors.join('; '):'');}
