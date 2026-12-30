@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v16</title>
+<title>Tmapp v17</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -329,11 +329,25 @@ function curList(){
   if(S.screen==='home'){var f=S.playlists[0];return f?f.tracks:[];}
   return [];
 }
+function resHTML(){
+  var h='';
+  if(S.loading) h+='<div class="empty load"><span class="spin"></span><span>Ищу музыку...</span></div>';
+  else if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
+  else h+='<div class="empty">Nothing found</div>';
+  if(S.err&&!S.tracks.length) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
+  if(S.dbg) h+='<div class="empty" style="color:#8aa;word-break:break-all">'+esc(S.dbg)+'</div>';
+  return h;
+}
+function updateRes(){
+  var el=document.getElementById('res');
+  if(!el)return;
+  el.innerHTML=resHTML();
+  bind();
+}
 function render(){
   var af=document.activeElement;
   var keepFocus=(af&&af.id==='q');
   var caret=keepFocus?af.selectionStart:0;
-  var prevQ=document.getElementById('q');
   var s=S.screen,h='';
   if(s==='home'){
     h+='<div class="feat"><div class="tag">Featured playlist</div><h2>Late Night Vibes</h2>'+
@@ -361,11 +375,7 @@ function render(){
   if(s==='tgmusic'){
     h+=head('Telegram Music','sections');
     h+='<div class="search"><span>&#128269;</span><input id="q" placeholder="Search Telegram library" value="'+esc(S.q)+'"></div>';
-    if(S.loading) h+='<div class="empty load"><span class="spin"></span><span>Ищу музыку...</span></div>';
-    else if(S.tracks.length) h+='<div class="rows">'+S.tracks.map(function(t,i){return rowHTML(t,i,null);}).join('')+'</div>';
-    else h+='<div class="empty">Nothing found</div>';
-    if(S.err) h+='<div class="empty" style="color:#e56">'+esc(S.err)+'</div>';
-    if(S.dbg) h+='<div class="empty" style="color:#8aa;word-break:break-all">'+esc(S.dbg)+'</div>';
+    h+='<div id="res">'+resHTML()+'</div>';
   }
   if(s==='collection'){
     h+=head('My collection','home');
@@ -403,16 +413,7 @@ function render(){
   if(s==='stub') h+=head('Soon','home')+'<div class="empty">Section in development</div>';
   if(s==='help') h+=head('Help','home')+'<div class="empty">Section in development</div>';
   scr.innerHTML=h;
-  var newQ=document.getElementById('q');
-  if(prevQ&&newQ&&prevQ!==newQ){
-    newQ.replaceWith(prevQ);
-    newQ=prevQ;
-    newQ.value=S.q;
-  }
   bind();
-  if(keepFocus&&newQ){
-    try{newQ.focus();newQ.setSelectionRange(caret,caret);}catch(e){}
-  }
 }
 function setScreen(n){S.screen=n;render();scr.scrollTop=0;}
 function nav(n){
@@ -421,18 +422,25 @@ function nav(n){
   setScreen(n);
 }
 var SEEK=null;
+var SEARCH_TRIES=0;
 function doSearch(q){
-  S.loading=true;S.err='';render();
+  S.loading=true;S.err='';updateRes();
   apiCall('searchMusic',{q:q,limit:200},function(res){
     if(!res||!res.ok){
-      S.loading=false;S.tracks=[];
+      SEARCH_TRIES++;
+      if(SEARCH_TRIES<3){
+        setTimeout(function(){doSearch(q);},900);
+        return;
+      }
+      S.loading=false;
       S.err=(res&&res.error)?('Поиск не удался: '+res.error):'Нет ответа от сервера';
-      S.dbg='';render();return;
+      S.dbg='';updateRes();return;
     }
+    SEARCH_TRIES=0;
     S.loading=false;
     S.tracks=res.tracks||[];
     S.dbg='найдено: '+S.tracks.length+(res.fullAudio?(' | полных: '+res.fullAudio):'');
-    render();
+    updateRes();
   });
 }
 function searchTracks(q){
@@ -469,8 +477,8 @@ function bind(){
         SEEK=setTimeout(function(){doSearch(q.value);},600);
       }else{searchTracks(q.value);}
     };
-    q.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();if(SEEK)clearTimeout(SEEK);doSearch(q.value);}};
-    q.onblur=function(){if(S.screen==='tgmusic'&&S.q){if(SEEK)clearTimeout(SEEK);doSearch(q.value);}};
+    q.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();if(SEEK)clearTimeout(SEEK);try{q.blur();}catch(e){}doSearch(q.value);}};
+    q.onblur=function(){};
   }
   var np=document.getElementById('newpl');
   if(np)np.onclick=function(){openCreate();};
