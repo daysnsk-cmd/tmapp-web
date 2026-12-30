@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v11</title>
+<title>Tmapp v12</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -51,14 +51,21 @@ body{
 .badge{font-size:10px;font-weight:700;color:#111;background:var(--yellow);border-radius:5px;padding:2px 6px;letter-spacing:.08em}
 .like{margin-left:8px;color:var(--grey2);font-size:16px;cursor:pointer}
 .like.on{color:var(--yellow)}
-.player{height:74px;display:flex;align-items:center;gap:14px;padding:0 20px;background:rgba(10,15,26,.92);border-top:1px solid rgba(255,255,255,.07);position:relative}
-.play{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#111;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.player{height:92px;display:flex;align-items:center;gap:12px;padding:0 16px;background:rgba(10,15,26,.94);border-top:1px solid rgba(255,255,255,.07);position:relative}
+.pcov{width:56px;height:56px;border-radius:10px;flex:none;background:linear-gradient(135deg,#2b3a67,#101a33);background-size:cover;background-position:center}
 .pinfo{flex:1;min-width:0;cursor:pointer}
-.pn{font-size:13px;font-weight:600}
-.pa{font-size:11px;color:var(--grey2);margin-top:2px}
-.pbar{height:4px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:8px;overflow:hidden}
-.pbar i{display:block;height:100%;width:44%;background:var(--teal);border-radius:3px}
-.pt{font-size:11px;color:var(--grey2)}
+.pn{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pa{font-size:11px;color:var(--grey2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pseek{height:14px;margin-top:8px;position:relative;cursor:pointer;display:flex;align-items:center}
+.pseek:before{content:'';position:absolute;left:0;right:0;height:4px;border-radius:3px;background:rgba(255,255,255,.12)}
+.pseek i{position:absolute;left:0;height:4px;border-radius:3px;background:var(--teal);width:0}
+.pseek b{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--white);left:0;margin-left:-6px;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pctl{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.pbtns{display:flex;align-items:center;gap:10px}
+.pb{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--grey2);font-size:12px;cursor:pointer}
+.pb:hover{color:var(--yellow)}
+.play{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:#111;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;font-size:15px}
+.pt{font-size:11px;color:var(--grey2);font-variant-numeric:tabular-nums}
 .dots{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--grey2);font-size:18px;cursor:pointer;line-height:1}
 .dots:hover{color:var(--yellow);background:rgba(255,255,255,.06)}
 .menu{position:absolute;right:14px;bottom:66px;background:var(--panel);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:6px;min-width:190px;box-shadow:0 12px 30px rgba(0,0,0,.6);z-index:40}
@@ -115,13 +122,20 @@ body{
   <section class="main">
     <div class="scroll" id="screen"></div>
     <div class="player">
-      <div class="play" id="playBtn">&#9654;</div>
+      <div class="pcov" id="pCover"></div>
       <div class="pinfo" id="pinfo">
         <div class="pn" id="pTitle">Midnight Drift</div>
         <div class="pa" id="pArtist">Solar Tide</div>
-        <div class="pbar"><i id="pFill" style="width:0%"></i></div>
+        <div class="pseek" id="pSeek"><i id="pFill"></i><b id="pKnob"></b></div>
       </div>
-      <div class="pt" id="pTime">1:42 / 3:56</div>
+      <div class="pctl">
+        <div class="pt" id="pTime">0:00 / 0:00</div>
+        <div class="pbtns">
+          <div class="pb" id="prevBtn">&#9664;&#9664;</div>
+          <div class="play" id="playBtn">&#9654;</div>
+          <div class="pb" id="nextBtn">&#9654;&#9654;</div>
+        </div>
+      </div>
       <div class="dots" id="dots">&#8943;</div>
     </div>
     <div class="menu" id="menu" style="display:none">
@@ -136,7 +150,7 @@ body{
 <script>
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
-var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:''};
+var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false};
 var URLS={};
 function apiCall(name,payload,cb){
   try{
@@ -183,20 +197,31 @@ function ops(list,cb){
 var audio=document.getElementById('audio');
 function playTrack(t){
   if(!t){toast('Нет файла');return;}
-  S.cur=t;updatePlayerUI();
+  S.cur=t;S.loading=!!t.fileId&&!URLS[t.fileId];updatePlayerUI();
   if(!t.fileId){toast('У трека нет аудиофайла');return;}
   var url=URLS[t.fileId];
   if(url){audio.src=url;audio.play();return;}
   toast('Загружаю аудио...');
   apiCall('getAudio',{fileId:t.fileId},function(res){
-    if(!res||!res.ok||!res.base64){toast('Аудио недоступно');return;}
+    S.loading=false;
+    if(!res||!res.ok||!res.base64){updatePlayerUI();toast('Аудио недоступно');return;}
     try{
       var bin=atob(res.base64);var buf=new Uint8Array(bin.length);
       for(var i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
       var u=URL.createObjectURL(new Blob([buf],{type:res.mime||'audio/mpeg'}));
       URLS[t.fileId]=u;audio.src=u;audio.play();
-    }catch(e){toast('Аудио недоступно');}
+    }catch(e){updatePlayerUI();toast('Аудио недоступно');}
   });
+}
+function queueIdx(){
+  var L=curList();for(var i=0;i<L.length;i++){if(keyOf(L[i])===keyOf(S.cur))return i;}
+  return -1;
+}
+function step(dir){
+  var L=curList();if(!L.length)return;
+  var i=queueIdx();
+  var n=(i<0)?0:(i+dir+L.length)%L.length;
+  if(L[n]){S.cur=L[n];playTrack(L[n]);}
 }
 function togglePlay(){
   if(!S.cur){toast('Выберите трек');return;}
@@ -207,16 +232,41 @@ function updatePlayerUI(){
   document.getElementById('pTitle').textContent=S.cur?(S.cur.t||S.cur.title||''):'-';
   document.getElementById('pArtist').textContent=S.cur?(S.cur.a||S.cur.artist||''):'';
   var d=audio.duration||(S.cur&&(S.cur.d||S.cur.duration))||0;
-  document.getElementById('pTime').textContent=fmt(audio.currentTime||0)+' / '+fmt(d);
-  var f=audio.duration?((audio.currentTime||0)/audio.duration*100):0;
+  var cur=audio.currentTime||0;
+  document.getElementById('pTime').textContent=fmt(cur)+' / '+fmt(d);
+  var f=(audio.duration&&isFinite(audio.duration))?(cur/audio.duration*100):0;
   document.getElementById('pFill').style.width=f+'%';
-  document.getElementById('playBtn').innerHTML=audio.paused?'&#9654;':'&#10073;&#10073;';
+  document.getElementById('pKnob').style.left=f+'%';
+  var cov=document.getElementById('pCover');
+  var cu=S.cur?(S.cur.coverUrl||''):'';
+  cov.style.backgroundImage=cu?('url('+cu+')'):'';
+  var pb=document.getElementById('playBtn');
+  pb.innerHTML=S.loading?'&#8987;':(audio.paused?'&#9654;':'&#10073;&#10073;');
+}
+function seekTo(ev){
+  var bar=document.getElementById('pSeek');
+  if(!bar||!audio.duration||!isFinite(audio.duration))return;
+  var r=bar.getBoundingClientRect();
+  var x=(ev.touches&&ev.touches[0]?ev.touches[0].clientX:ev.clientX)-r.left;
+  var p=Math.max(0,Math.min(1,x/(r.width||1)));
+  audio.currentTime=p*audio.duration;
+  updatePlayerUI();
 }
 audio.addEventListener('timeupdate',updatePlayerUI);
 audio.addEventListener('play',updatePlayerUI);
 audio.addEventListener('pause',updatePlayerUI);
+audio.addEventListener('ended',function(){step(1);});
+audio.addEventListener('error',function(){S.loading=false;updatePlayerUI();toast('Аудио недоступно');});
 document.getElementById('playBtn').onclick=togglePlay;
+document.getElementById('prevBtn').onclick=function(){if(audio.currentTime>3){audio.currentTime=0;return;}step(-1);};
+document.getElementById('nextBtn').onclick=function(){step(1);};
 document.getElementById('pinfo').onclick=function(){if(S.cur)playTrack(S.cur);};
+(function(){
+  var bar=document.getElementById('pSeek');
+  bar.addEventListener('click',seekTo);
+  bar.addEventListener('touchstart',function(e){e.preventDefault();seekTo(e);},{passive:false});
+  bar.addEventListener('touchmove',function(e){e.preventDefault();seekTo(e);},{passive:false});
+})();
 function likedIdx(t){var k=keyOf(t);for(var i=0;i<S.liked.length;i++)if(keyOf(S.liked[i])===k)return i;return -1;}
 function toggleLike(t){
   var on=likedIdx(t)<0;
