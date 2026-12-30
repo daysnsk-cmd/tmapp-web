@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v21</title>
+<title>Tmapp v22</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -13,6 +13,10 @@
   --bg:#05070d; --bg2:#0a1020; --panel:#121826; --panel2:#0e1420;
   --grey:#5b6474; --grey2:#8b95a6; --white:#f2f5fa; --yellow:#f5c542; --teal:#3fb8a6;
 }
+.logo.av{width:40px;height:40px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#2b3a67,#101a33);color:var(--white);font-weight:700;font-size:15px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.14)}
+.logo.av img{width:100%;height:100%;object-fit:cover;display:block}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
@@ -115,7 +119,7 @@ body{
 <div class="app">
 
   <aside class="side">
-    <div class="logo">T</div>
+    <div class="logo av" id="avBox" title="Профиль"><span id="avInit">T</span></div>
     <div class="icons">
       <svg class="ico active" data-nav="home" viewBox="0 0 24 24"><path class="s" d="M3 10.5 12 3l9 7.5V21H3z"/></svg>
       <svg class="ico" data-nav="sections" viewBox="0 0 24 24"><rect class="s" x="3" y="3" width="7" height="7"/><rect class="s" x="14" y="3" width="7" height="7"/><rect class="s" x="3" y="14" width="7" height="7"/><rect class="s" x="14" y="14" width="7" height="7"/></svg>
@@ -154,7 +158,7 @@ body{
 <script>
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
-var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false};
+var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null};
 var URLS={};
 function apiCall(name,payload,cb){
   try{
@@ -170,6 +174,27 @@ function apiCall(name,payload,cb){
     S.err='Serverless API недоступна';
   }catch(e){S.err=name+': '+e.message;}
   cb(null);
+}
+function tgPhoto(){
+  try{
+    var u=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user)||null;
+    if(u&&u.photo_url)return u.photo_url;
+  }catch(e){}
+  return '';
+}
+function renderAvatar(){
+  var box=document.getElementById('avBox');if(!box)return;
+  var p=S.profile||{};
+  var url=tgPhoto();
+  var init=String(p.nick||p.name||'T').trim().charAt(0).toUpperCase()||'T';
+  var initEl=document.getElementById('avInit');
+  if(url){box.innerHTML='<img src="'+esc(url)+'" alt="">';}
+  else{box.innerHTML='<span id="avInit">'+esc(init)+'</span>';}
+}
+function loadProfile(){
+  apiCall('getProfile',{},function(res){
+    if(res&&res.ok&&res.profile){S.profile=res.profile;renderAvatar();if(S.screen==='profile')render();}
+  });
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function art(i){return ART[i%ART.length];}
@@ -345,6 +370,18 @@ function render(){
   var keepFocus=(af&&af.id==='q');
   var caret=keepFocus?af.selectionStart:0;
   var s=S.screen,h='';
+  if(s==='profile'){
+    var p=S.profile||{};
+    h+=head('Профиль','home');
+    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">'+
+      esc(p.nick||p.name||'Пользователь')+'</div><div class="ra">'+esc(p.name||'')+'</div></div></div></div>';
+    h+='<div class="empty">'+esc(p.bio||'')+'</div>';
+    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">Тема</div><div class="ra">'+
+      esc(p.theme||'dark')+'</div></div></div></div>';
+    h+='<div class="rows"><div class="row"><div class="rinfo"><div class="rn">Telegram ID</div><div class="ra">'+
+      esc(String(p.tgId||''))+'</div></div></div></div>';
+    if(!p.id) h+='<div class="empty">Профиль загружается…</div>';
+  }
   if(s==='home'){
     h+='<div class="feat"><div class="tag">Featured playlist</div><h2>Late Night Vibes</h2>'+
       '<p>deep sounds for colder nights. Chill, focus, repeat.</p><div class="peaks">'+
@@ -414,6 +451,7 @@ function render(){
 function setScreen(n){S.screen=n;render();scr.scrollTop=0;}
 function nav(n){
   if(n==='local'||n==='foryou'||n==='vibes'){setScreen('stub');return;}
+  if(n==='profile'){setScreen('profile');return;}
   if(n==='tgmusic'){setScreen('tgmusic');searchTracks('');return;}
   setScreen(n);
 }
@@ -551,15 +589,18 @@ document.querySelectorAll('.side .ico').forEach(function(el){
     if(n==='home')setScreen('home');
     else if(n==='sections'){setScreen('sections');searchTracks('');}
     else if(n==='collection')setScreen('collection');
+    else if(n==='profile')setScreen('profile');
     else setScreen('help');
   };
 });
+document.getElementById('avBox').onclick=function(){setScreen('profile');};
 document.getElementById('dots').onclick=function(e){e.stopPropagation();var m=document.getElementById('menu');m.style.display=m.style.display==='none'?'block':'none';};
 document.getElementById('menu').onclick=function(e){e.stopPropagation();var m=e.target.getAttribute('data-m');document.getElementById('menu').style.display='none';if(m==='addpl')openPlaylistPicker();if(m==='like'&&S.cur)toggleLike(S.cur);if(m==='dl')toast('Download comes later');};
 document.addEventListener('click',function(){document.getElementById('menu').style.display='none';});
 setInterval(function(){loadLibrary();},20000);
 updatePlayerUI();render();loadLibrary();
 try{ if(!(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)) {S.err='Нет Telegram initData — откройте через бота';} }catch(e){}
+loadProfile();
 searchTracks('');
 render();
 </script>
