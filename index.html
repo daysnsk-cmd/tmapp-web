@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v26</title>
+<title>Tmapp v27</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -662,9 +662,10 @@ function bind(){
     var v=i?String(i.value||'').trim().slice(0,40):'';
     S.editing=null;
     apiCall('mutateProfile',{nick:v},function(res){
-      if(res&&res.ok&&res.profile){S.profile=res.profile;renderAvatar();renderProfileAvatar();}
-      else if(res&&res.error) S.err=res.error;
+      if(res&&res.ok&&res.profile){S.profile=res.profile;S.avatarData=res.profile.avatarData||S.avatarData;renderAvatar();renderProfileAvatar();}
+      else if(res&&res.error) S.err=String(res.error);
       render();
+      if(!(res&&res.ok)) toast('Ошибка: '+String(S.err).slice(0,140));
     });
   };
   scr.querySelectorAll('[data-nav]').forEach(function(el){el.onclick=function(){nav(el.getAttribute('data-nav'));};});
