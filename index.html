@@ -388,11 +388,11 @@ function dlTrack(t){
   if(!t){toast('Нет файла');return;}
   toast('Готовлю файл...');
   if(t.streamUrl){
-    apiCall('getRemoteAudio',{url:t.streamUrl},function(res){
+    apiCall('getRemoteAudioV2',{url:t.streamUrl},function(res){
       if(!res||!res.ok||!res.base64){
         var why='Файл недоступен'+(res&&res.error?(' ('+res.error+')'):'');
         if(res&&res.detail) why+=' '+String(res.detail).slice(0,60);
-        S.err='getRemoteAudio: '+why;
+        S.err='getRemoteAudioV2: '+why;
         toast(why);
         directDownload(t);
         return;
