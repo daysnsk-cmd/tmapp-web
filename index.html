@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v1.1.1</title>
+<title>Tmapp v1.1.2</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -189,7 +189,7 @@ body{
   </section>
 </div>
 <script>
-var APPVER='v1.1.1';
+var APPVER='v1.1.2';
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
 var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null,editing:null,page:1,avatarData:'',dirHandle:null,dirName:''};
@@ -371,12 +371,32 @@ function trackFileName(t){
   var base=(a&&n)?(safeName(a)+' - '+safeName(n)):safeName(n||a);
   return base+'.mp3';
 }
+function directDownload(t){
+  try{
+    var url=t.streamUrl;
+    fetch(url,{mode:'cors'}).then(function(r){
+      if(!r.ok)throw new Error('http '+r.status);
+      return r.blob();
+    }).then(function(b){
+      saveToDir(b,trackFileName(t)).then(function(ok){toast(ok?'Файл сохранён':'Не удалось сохранить');});
+    }).catch(function(e){
+      toast('Прямое скачивание не удалось: '+String(e.message||e).slice(0,60));
+    });
+  }catch(e){toast('Ошибка скачивания');}
+}
 function dlTrack(t){
   if(!t){toast('Нет файла');return;}
   toast('Готовлю файл...');
   if(t.streamUrl){
     apiCall('getRemoteAudio',{url:t.streamUrl},function(res){
-      if(!res||!res.ok||!res.base64){toast('Файл недоступен');return;}
+      if(!res||!res.ok||!res.base64){
+        var why='Файл недоступен'+(res&&res.error?(' ('+res.error+')'):'');
+        if(res&&res.detail) why+=' '+String(res.detail).slice(0,60);
+        S.err='getRemoteAudio: '+why;
+        toast(why);
+        directDownload(t);
+        return;
+      }
       var blob=new Blob([b64ToBytes(res.base64)],{type:res.mime||'audio/mpeg'});
       saveToDir(blob,trackFileName(t)).then(function(ok){toast(ok?'Файл сохранён':'Не удалось сохранить');});
     });
