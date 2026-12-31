@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tmapp v1.1.0</title>
+<title>Tmapp v1.2.0</title>
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -147,6 +147,31 @@ body{
 .nav .logo.av.active{border-color:var(--yellow);box-shadow:0 0 0 2px rgba(245,197,66,.25)}
 .player.hidden{display:none}
 .ver{margin:18px auto 0;text-align:center}
+
+/* --- адаптация под устройства (roadmap п.2) --- */
+:root{--app-h:100dvh;--sb:0px;--st:0px;--sl:0px;--sr:0px}
+.app{height:var(--app-h);max-height:var(--app-h)}
+.main{height:100%;overflow:hidden}
+.scroll{padding:16px 16px 10px}
+.nav{padding:8px 14px calc(8px + var(--sb));
+  padding-left:calc(14px + var(--sl));padding-right:calc(14px + var(--sr))}
+.player{padding-left:calc(16px + var(--sl));padding-right:calc(16px + var(--sr))}
+@media (orientation:landscape) and (max-height:560px){
+  .nav{padding-top:5px;padding-bottom:calc(5px + var(--sb))}
+  .nav .ico{width:26px;height:26px}
+  .nav .logo.av{width:28px;height:28px}
+  .player{height:76px}
+  .pcov{width:48px;height:48px}
+  .scroll{padding:12px 14px 8px}
+}
+@media (min-width:900px){
+  .app{max-width:1100px;margin:0 auto;border-left:1px solid rgba(255,255,255,.06);
+    border-right:1px solid rgba(255,255,255,.06)}
+  .scroll{padding:22px 26px 14px}
+  .nav .ico{width:32px;height:32px}
+  .nav .logo.av{width:36px;height:36px}
+  .tiles{grid-template-columns:repeat(3,1fr)}
+}
 </style>
 </head>
 <body>
@@ -188,7 +213,28 @@ body{
   </section>
 </div>
 <script>
-var APPVER='v1.1.0';
+var APPVER='v1.2.0';
+(function(){
+  var root=document.documentElement;
+  function apply(){
+    var tg=(window.Telegram&&Telegram.WebApp)?Telegram.WebApp:null;
+    var hgt=(tg&&tg.viewportStableHeight)?tg.viewportStableHeight:window.innerHeight;
+    if(!hgt||hgt<200) hgt=window.innerHeight;
+    root.style.setProperty('--app-h',hgt+'px');
+    var ins=(tg&&tg.safeAreaInset)||{};
+    root.style.setProperty('--sb',(ins.bottom||0)+'px');
+    root.style.setProperty('--st',(ins.top||0)+'px');
+    root.style.setProperty('--sl',(ins.left||0)+'px');
+    root.style.setProperty('--sr',(ins.right||0)+'px');
+  }
+  apply();
+  window.addEventListener('resize',apply);
+  window.addEventListener('orientationchange',function(){setTimeout(apply,250);});
+  var tg=(window.Telegram&&Telegram.WebApp)?Telegram.WebApp:null;
+  if(tg&&tg.onEvent){try{tg.onEvent('viewportChanged',apply);}catch(e){}}
+  if(tg&&tg.ready)try{tg.ready();}catch(e){}
+})();
+
 if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.setHeaderColor('#05070d');Telegram.WebApp.setBackgroundColor('#05070d');}
 var ART=['linear-gradient(135deg,#2b3a67,#101a33)','linear-gradient(135deg,#1f5a55,#0d2a29)','linear-gradient(135deg,#6b2b4a,#2a1020)','linear-gradient(135deg,#3a2f6b,#151d33)','linear-gradient(135deg,#6b532b,#2a2011)','linear-gradient(135deg,#2b5a6b,#11212a)'];
 var S={screen:'home',cur:null,liked:[],playlists:[],tracks:[],q:'',sel:null,menu:null,err:'',dbg:'',loading:false,profile:null,editing:null,page:1,avatarData:''};
